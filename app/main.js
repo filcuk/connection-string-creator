@@ -9,6 +9,7 @@ import { initDialog } from "./components/dialog.js";
 import { initPopover } from "./components/popover.js";
 import { initTutorial } from "./components/tutorial.js";
 import { setHidden } from "./utils/dom.js";
+import { syncRequiredField } from "./utils/required-field.js";
 import { copyText } from "./utils/clipboard.js";
 import {
   flashButtonLabel,
@@ -621,22 +622,12 @@ function syncRequiredFields() {
     },
   };
 
-  for (const [id, target] of Object.entries(targets)) {
-    const isRequired = required.has(id);
-    const control = target.control;
-    const field = target.field;
-    const empty = !target.value;
-
-    field?.classList.toggle("is-required", isRequired);
-    if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) {
-      control.toggleAttribute("required", isRequired);
-      if (isRequired && empty) control.setAttribute("aria-invalid", "true");
-      else control.removeAttribute("aria-invalid");
-    } else if (control instanceof HTMLElement) {
-      // Dropdown trigger (driver presets)
-      if (isRequired && empty) control.setAttribute("aria-invalid", "true");
-      else control.removeAttribute("aria-invalid");
-    }
+  for (const [id, { control, value, field }] of Object.entries(targets)) {
+    syncRequiredField(field, {
+      required: required.has(id),
+      control,
+      isEmpty: () => !value,
+    });
   }
 }
 
